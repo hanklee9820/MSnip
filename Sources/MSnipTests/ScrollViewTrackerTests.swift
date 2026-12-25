@@ -457,11 +457,17 @@ func testScrollViewTrackerEvidence() {
     for hasText in [false, true] {
         let returnToList = BidirectionalScrollStitcher()
         func section(_ offset: Int, disconnected: Bool) -> CGImage {
-            vp.frame(at: offset) { x, y, row in
+            vp.frame(at: offset) { (x: Int, y: Int, row: Int) -> UInt8 in
                 if x < 101 { return vp.sidebar(x, y) }
-                if disconnected { return UInt8(30 + ((x / 3 + (row / 11) * 23) & 127)) }
-                if hasText { return vp.sidebar(x, row) ^ UInt8((row * row >> 4) & 255) }
-                return row % 11 < 4 && x % 13 < 8 ? 45 : 240
+                if disconnected {
+                    let pattern: Int = (x / 3 + (row / 11) * 23) & 127
+                    return UInt8(30 + pattern)
+                }
+                if hasText {
+                    let mask = UInt8((row * row >> 4) & 255)
+                    return vp.sidebar(x, row) ^ mask
+                }
+                return (row % 11 < 4 && x % 13 < 8) ? 45 : 240
             }
         }
         _ = returnToList.ingest(frame: section(0, disconnected: false))
